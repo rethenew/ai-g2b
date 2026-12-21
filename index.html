@@ -222,6 +222,31 @@ var API = 'https://script.google.com/macros/s/AKfycbydPWnaxqJigOE3Y_DptoFvJe5vTv
 
 var S = { data:{}, stars:{}, hides:{}, orgs:[], memos:{}, keeps:{}, reviews:{}, tab:'일반공고', kw:'', date:'', mthd:'' };
 var ORDER = ['일반공고','사전규격','발주계획','관심','발주처','보관','검토'];
+
+// ── 노이즈 필터 (클라이언트) ─────────────────────────────
+// 제목에 아래 단어가 들어가면 화면에서 숨김(급식·경비·시스템유지보수·셔틀 등 우리 업무 아닌 유형).
+// 백엔드 수집은 그대로 두고 표시만 거른다. 핏(ESG·성과평가·정책연구·홍보 등)은 걸리지 않도록 복합형으로만 구성.
+var NOISE = ['학교급식','급식위탁','급식 납품','급식납품','우유급식','직원식당','구내식당','구내매점','매점 운영',
+'해외전지훈련','동계 전지훈련','하계 전지훈련','전지훈련','해외연수','어학연수','수학여행','주제별 체험학습','현장체험학습','수련활동','수련원',
+'차량 렌트','업무용차량','차량 임차','전세버스','통학버스','셔틀버스','버스 임차','차량운행',
+'연말정산','세무조정','기장대행','급여대행','4대보험',
+'정보통신서비스','전용회선','인터넷 회선','전화 회선','구내전화','네트워크 회선',
+'유지관리','유지보수','전산유지','시스템 운영 및 유지','누리집 유지','홈페이지 유지','누리집 통합 유지',
+'보안관제','관제체계 구축','통합관제','기계경비','무인경비','유인경비','경비용역','시설경비','청원경찰',
+'방호 용역','당직 용역','미화 용역','환경미화','소독 용역','방제 용역','방역 용역','세탁 용역',
+'피복','제복','교복','우편 발송','우편물','콜센터 위탁','주차관리','주차장 운영','승강기 유지',
+'일부위탁 용역업체','납품업체 선정','납품 업체'];
+function isNoise(r){
+  var t=String((r&&r.title)||'');
+  for(var i=0;i<NOISE.length;i++){ if(t.indexOf(NOISE[i])>=0) return true; }
+  return false;
+}
+function stripNoise(data){
+  ['일반공고','사전규격','발주계획'].forEach(function(k){
+    if(data[k]&&data[k].length) data[k]=data[k].filter(function(r){ return !isNoise(r); });
+  });
+  return data;
+}
 var rowsEl, tabsEl, lastEl, qEl, sortEl, mthdEl, kwbarEl, datebarEl, drawer, overlay;
 
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
@@ -251,7 +276,7 @@ function mergeStars(server){
 function load(){
   jsonp({action:'load'}, function(r){
     if(!r || r.err){ rowsEl.innerHTML='<div class="empty" style="color:#C0392B">오류: '+esc((r&&r.err)||'응답없음')+'</div>'; return; }
-    S.data=r.data||{}; S.stars=r.stars||{}; S.hides=r.hides||{}; S.orgs=r.orgs||[]; S.memos=r.memos||{}; S.keeps=r.keeps||{}; S.reviews=r.reviews||{};
+    S.data=stripNoise(r.data||{}); S.stars=r.stars||{}; S.hides=r.hides||{}; S.orgs=r.orgs||[]; S.memos=r.memos||{}; S.keeps=r.keeps||{}; S.reviews=r.reviews||{};
     lastEl.textContent='· 수집 '+(r.last||'');
     tabs(); datebar(); kwbar(); orgchips(); paint();
   });
@@ -575,7 +600,7 @@ function init(){
           if(!confirm('["'+o.word+'"] 가 포함된 공고를 삭제하고 제외어로 등록합니다. 진행할까요?')) return;
           s.style.opacity='0.4'; s.textContent=o.word+' 처리중';
           jsonp({action:'exclude',word:o.word}, function(rr){
-            if(rr&&!rr.err){ S.data=rr.data||{}; S.stars=rr.stars||{}; s.remove(); tabs(); datebar(); kwbar(); paint(); }
+            if(rr&&!rr.err){ S.data=stripNoise(rr.data||{}); S.stars=rr.stars||{}; s.remove(); tabs(); datebar(); kwbar(); paint(); }
           });
         };
         hidekwresult.appendChild(s);
@@ -625,7 +650,7 @@ function init(){
     jsonp({action:'exclude', word:w}, function(r){
       exEl.disabled=false; exEl.placeholder='✕ 제외어 (콤마로 여러 개) Enter';
       if(!r||r.err){ alert('오류: '+((r&&r.err)||'응답없음')); return; }
-      S.data=r.data||{}; S.stars=r.stars||{};
+      S.data=stripNoise(r.data||{}); S.stars=r.stars||{};
       tabs(); datebar(); kwbar(); orgchips(); paint();
     });
   });
