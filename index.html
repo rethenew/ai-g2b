@@ -193,7 +193,7 @@
     .nm{grid-column:2/-1;grid-row:1}
     .c-org{grid-column:2;margin-top:4px}.c-mthd{grid-column:3;grid-row:2;text-align:right;margin-top:5px}.c-when{grid-column:2;grid-row:3}.c-amt{grid-column:3;grid-row:3;font-size:14px}.c-act{margin-top:4px}
     .c-when::before{content:'마감 ';color:var(--g40);font-weight:600}
-    .c-when.op::before{content:'개찰 '}.c-when small{display:none}
+    .c-when.op::before{content:'개찰 '}.c-when.sp::before{content:'의견 마감 '}.c-when.wt::before{content:''}.c-when small{display:none}
     .c-mthd.pj::before{content:'공동수급 '}
     .c-amt::before{content:'';}
     .c-org::before{content:'';}
@@ -256,8 +256,9 @@
   .dresult .note{font-size:11px;color:var(--g40);width:100%;line-height:1.6}
 </style>
 
-<script src="picks.js?v=20261227c"></script>
-<script src="g2bmeta.js?v=20261227"></script>
+<script src="picks.js?v=20261228a"></script>
+<script src="g2bmeta.js?v=20261228"></script>
+<script src="specmeta.js?v=20261228"></script>
 <!-- 목록형 탭. 탭을 늘리려면 데이터 파일을 만들어 lists.js 앞에 한 줄 추가한다 (형식은 lists.js 머리말) -->
 <script src="rnd.js?v=20261228a"></script>
 <script src="biz.js?v=20261228a"></script>
@@ -333,6 +334,25 @@ function whenDay(w){
 // ── 공고 상세 (g2bmeta.js) — 투찰마감·업종·지역·공동수급·배점 ──
 var METAS=typeof G2BMETA==='undefined'?{}:G2BMETA;
 function metaOf(id){ return String(id).indexOf('R26BK')===0?METAS[id.slice(5,13)]:null; }
+// ── 사전규격 규격서 내용 (specmeta.js) — 요약·기간·업종·배점 ──
+var SPECS=typeof SPECMETA==='undefined'?{}:SPECMETA, SPEC_KEEP=30; // 의견등록이 끝난 뒤에도 보여 주는 날수
+function specOf(id){ return String(id).indexOf('R26BD')===0?SPECS[id.slice(5,13)]:null; }
+function specUrl(no){ return 'https://www.g2b.go.kr/link/PRVA004_02/?bfSpecRegNo='+no; }
+function plain(t){ return String(t).replace(/\s|\(.*?\)|「|」|『|』/g,''); }
+// 사전규격 일시는 의견등록 마감이다. 지나면 수집 데이터에서 빠지므로, 본공고가 아직 없는 건은 '공고 대기'로 남겨 둔다
+function fixSpecs(data){
+  var now=new Date(), have={}, bids={}, rows=data['사전규격']||[];
+  (data['일반공고']||[]).forEach(function(r){ bids[plain(r.title)]=1; });
+  rows.forEach(function(r){ have[String(r.id).slice(5,13)]=1; r.url=specUrl(String(r.id).slice(0,13)); });
+  Object.keys(SPECS).forEach(function(no){
+    var m=SPECS[no], end=kst(m.w);
+    if(have[no]||end>now||now-end>SPEC_KEEP*864e5||bids[plain(m.t)]) return;
+    var r={id:'R26BD'+no+'-'+m.i,title:m.t,org:m.o,mthd:'',amt:m.a,when:mdhm(m.w),reg:m.g,hits:'',url:specUrl('R26BD'+no)};
+    if(!isNoise(r)) rows.push(r);
+  });
+  rows.forEach(function(r){ if(!futureOk(r)){ r.wait=String(r.when).slice(0,5); r.when=''; } });
+  data['사전규격']=rows;
+}
 
 // ── 선별 공고 (picks.js) — 첨부파일 확인 후 정리한 목록 ──
 var PICK_GROUPS=['연구·평가·조사','행사·협의체','교육·기업지원','영상·홍보','9999 업종','사전규격'];
@@ -341,7 +361,7 @@ var PICKMAP={};
   var no=p.id.slice(0,13), pre=p.id.indexOf('R26BD')===0;
   PICKMAP[p.id]={id:p.id,title:p.t,org:p.o,mthd:'',amt:p.amt*10000,reg:'',hits:'',pick:p,kind:pre?'사전규격':'일반공고',
     when:p.due?mdhm(p.due):'',
-    url:pre?'https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo='+no.slice(0,13)+'&fileType=BFDTL&fileSeq=1'
+    url:pre?specUrl(no)
            :'https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo='+no+'&bidPbancOrd=000'};
 });
 // 마감 전인 선별 공고 (마감은 한국시간). 숨긴 공고는 빼고, hidden이면 숨긴 것만 준다
@@ -358,6 +378,7 @@ function fixWhen(data){
     if(p&&p.when) r.when=p.when;
     else if(t){ r.when=mdhm(t); r.open=!m.b&&!m.p; }
   });
+  fixSpecs(data);
   return data;
 }
 
@@ -485,7 +506,7 @@ function tabs(){
     var d=document.createElement('span');
     d.className='dpill'+(S.tab===k?' on':'');
     d.innerHTML='<span class="dl">'+label+'</span><span class="dn">'+cnt+'</span>';
-    d.onclick=function(){ S.tab=k; S.kw=''; S.track=''; S.pg=''; renderAll(); };
+    d.onclick=function(){ S.tab=k; S.kw=''; S.track=''; S.pg=''; S.lic=''; renderAll(); };
     tabStripEl.appendChild(d);
   });
 }
@@ -527,17 +548,17 @@ function dates(){
 }
 // 자격 필터 (일반공고): 업종 하나 + 서울 업체 참가 가능 여부
 var QUALS=[['none','업종 표기 없음'],['1169','학술·연구 1169'],['9901','행사대행 9901'],['9902','광고대행 9902'],['9999','기타자유 9999'],['3244','비디오물제작 3244']];
-function licMatch(r,v){ var m=metaOf(r.id); if(!m) return false; var c=m.c||[]; return v==='none'?!c.length:c.indexOf(v)>=0; }
+function licMatch(r,v){ var sp=specOf(r.id); if(sp) return (sp.c||[]).indexOf(v)>=0||!!PICKMAP[r.id]&&PICKMAP[r.id].pick.q.indexOf(v)>=0; var m=metaOf(r.id); if(!m) return false; var c=m.c||[]; return v==='none'?!c.length:c.indexOf(v)>=0; }
 function seoulOk(r){ var m=metaOf(r.id); return !m||m.s!==0; }
 function quals(){
   var row=document.getElementById('qualRow'), el=document.getElementById('qualStrip'); el.innerHTML='';
-  if(S.tab!=='일반공고'){ row.style.display='none'; return; } row.style.display='';
+  var spec=S.tab==='사전규격'; if(S.tab!=='일반공고'&&!spec){ row.style.display='none'; return; } row.style.display='';
   var base=baseRows(S.tab).filter(function(r){ return !(S.date&&r.reg!==S.date); });
   var go=function(){ quals(); paint(); };
   mkpill(el,'전체',base.length,!S.lic&&!S.seoul,function(){ S.lic=''; S.seoul=false; go(); });
-  mkpill(el,'서울 업체 가능',base.filter(seoulOk).length,S.seoul,function(){ S.seoul=!S.seoul; go(); });
+  if(!spec) mkpill(el,'서울 업체 가능',base.filter(seoulOk).length,S.seoul,function(){ S.seoul=!S.seoul; go(); });
   QUALS.forEach(function(o){
-    var n=base.filter(function(r){ return licMatch(r,o[0])&&(!S.seoul||seoulOk(r)); }).length;
+    var n=base.filter(function(r){ return licMatch(r,o[0])&&(spec||!S.seoul||seoulOk(r)); }).length;
     if(n) mkpill(el,o[1],n,S.lic===o[0],function(){ S.lic=S.lic===o[0]?'':o[0]; go(); });
   });
 }
@@ -581,9 +602,9 @@ function paint(){
     if(S.mthd) rows=rows.filter(mthdMatch);
     if(S.kw) rows=rows.filter(function(r){ return String(r.hits||'').split('|').map(function(x){return x.trim();}).indexOf(S.kw)>=0; });
     if(S.track) rows=rows.filter(function(r){ return trackOf(r.title)===S.track; });
-    if(S.tab==='일반공고'&&S.lic) rows=rows.filter(function(r){ return licMatch(r,S.lic); });
+    if((S.tab==='일반공고'||S.tab==='사전규격')&&S.lic) rows=rows.filter(function(r){ return licMatch(r,S.lic); });
     if(S.tab==='일반공고'&&S.seoul) rows=rows.filter(seoulOk);
-    if(q) rows=rows.filter(function(r){ return (r.title+' '+r.org).toLowerCase().indexOf(q)>=0; });
+    if(q) rows=rows.filter(function(r){ var sp=specOf(r.id); return (r.title+' '+r.org+' '+(sp&&sp.s||'')).toLowerCase().indexOf(q)>=0; });
   }
   rows.sort(function(a,b){
     if(S.tab==='선별'&&sort==='when'){
@@ -613,14 +634,15 @@ function appendChunk(){
   var now=new Date(), end=Math.min(_shown+PAGE,_all.length), html='';
   for(var i=_shown;i<end;i++){
     var r=_all[i], on=!!S.stars[r.id];
-    var amt=r.amt?Number(r.amt).toLocaleString('ko-KR')+'원':'—';
+    var amt=r.amt>1?Number(r.amt).toLocaleString('ko-KR')+'원':'—';
     var title=r.url?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener">'+esc(r.title)+'</a>':'<span>'+esc(r.title)+'</span>';
     var hits=String(r.hits||'').split('|').map(function(x){ return x.trim(); }).filter(function(x){ return x&&x!=='용역'; }).join(' · ');
     var kw=hits?'<span class="kw">'+esc(hits)+'</span>':'';
     var wd=whenDay(r.when), dd=wd?(wd-now)/864e5:99, soon=dd>-1&&dd<=3?' soon':'';
     var pk=S.tab==='선별'?r.pick:null;
     var mt=metaOf(r.id);
-    if(pk) kw=pickBody(pk,mt); else if(mt) kw=metaBody(mt)+kw;
+    var sp=pk?null:specOf(r.id), pm=pk||!PICKMAP[r.id]?null:PICKMAP[r.id].pick;
+    if(pk) kw=pickBody(pk,mt); else if(mt) kw=(pm?'<span class="psum">'+esc(pm.s)+'</span>':'')+metaBody(mt)+kw; else if(sp) kw=pm?pickBody(pm,null):specBody(sp);
     var trk=pk?(pk.top?'<span class="trk top">우선 검토</span>':'')+'<span class="trk">'+esc(pk.g)+'</span>':MAINTABS[S.tab]?(PICKMAP[r.id]?'<span class="trk top">선별</span>':'')+'<span class="trk">'+esc(trackOf(r.title))+'</span>':'';
     if(mt&&mt.x) trk=(mt.x===1?'<span class="trk off">취소된 공고</span>':'<span class="trk chg">정정 공고</span>')+trk;
     var rv=!!S.reviews[r.id];
@@ -632,7 +654,7 @@ function appendChunk(){
       +'<div class="star'+(on?' on':'')+'" data-act="toggle" data-id="'+esc(r.id)+'">'+(on?'★':'☆')+'</div>'
       +'<div class="nm">'+trk+'<span class="tt">'+title+'</span>'+kw+'</div>'
       +'<div class="c-org">'+esc(r.org)+'</div>'
-      +'<div class="c-when'+soon+(r.open?' op':'')+'">'+esc(r.when||(pk?'공고 예정':'—'))+(r.open?'<small>개찰 기준</small>':'')+'</div>'
+      +'<div class="c-when'+soon+(r.open?' op':'')+(r.wait?' wt':sp?' sp':'')+'">'+esc(r.when||(r.wait?'공고 대기':pk?'공고 예정':'—'))+(r.open?'<small>개찰 기준</small>':r.wait?'<small>의견 마감 '+esc(r.wait)+'</small>':sp?'<small>의견 마감</small>':'')+'</div>'
       +'<div class="c-amt">'+amt+'</div>'
       +'<div class="c-mthd'+(pk?' pj':'')+'">'+esc(pk?pk.joint:r.mthd)+'</div>'
       +'<div class="c-act">'+acts+'</div>'
@@ -659,6 +681,11 @@ function metaBody(m){
     +mchip('협정서',m.jd?mdhm(m.jd):'')
     +mchip('평가',m.e?mdhm(m.e):'')
     +'</span>';
+}
+// 사전규격 줄: 첨부 규격서에서 확인한 내용
+function specBody(m){
+  var c=(m.x?mchip('규격서','미첨부'):mchip('업종',m.l))+mchip('기간',m.p)+mchip('배점',m.k)+mchip('조건',m.m);
+  return (m.s?'<span class="psum">'+esc(m.s)+'</span>':'')+(c?'<span class="mt">'+c+'</span>':'');
 }
 function pickBody(p,m){
   var h='<span class="psum">'+esc(p.s)+'</span><span class="mt">'+mchip('자격',p.q);
