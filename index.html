@@ -341,11 +341,11 @@ var PICKMAP={};
     url:pre?'https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo='+no.slice(0,13)+'&fileType=BFDTL&fileSeq=1'
            :'https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo='+no+'&bidPbancOrd=000'};
 });
-// 마감 전이고 숨기지 않은 선별 공고 (마감은 한국시간)
-function pickRows(){
+// 마감 전인 선별 공고 (마감은 한국시간). 숨긴 공고는 빼고, hidden이면 숨긴 것만 준다
+function pickRows(hidden){
   var now=new Date();
   return Object.keys(PICKMAP).map(function(k){ return PICKMAP[k]; }).filter(function(r){
-    return !S.hides[r.id] && !(r.pick.due && kst(r.pick.due)<now);
+    return !!S.hides[r.id]===!!hidden && !(r.pick.due && kst(r.pick.due)<now);
   });
 }
 // 수집 데이터의 일시는 개찰일시라서, 마감을 확인한 건은 그 값으로 바꾼다. 마감이 따로 없는 건은 개찰로 표시한다
@@ -500,6 +500,8 @@ function tracks(){
       var n=pr.filter(function(r){ return r.pick.g===g; }).length;
       if(n) mkpill(trackStripEl,g,n,S.pg===g,pick(g));
     });
+    var hn=pickRows(true).length;
+    if(hn) mkpill(trackStripEl,'숨긴 공고 다시 보기',hn,S.pg==='hid',pick('hid'));
     return;
   }
   if(!MAINTABS[S.tab]){ row.style.display='none'; return; } row.style.display='';
@@ -563,10 +565,10 @@ function paint(){
   var q=(qEl.value||'').trim().toLowerCase(), sort=sortEl.value, rows;
   if(S.tab==='관심') rows=starred();
   else if(S.tab==='검토') rows=reviewRows();
-  else if(S.tab==='선별') rows=pickRows();
+  else if(S.tab==='선별') rows=pickRows(S.pg==='hid');
   else rows=baseRows(S.tab);
   if(S.tab==='선별'){
-    if(S.pg) rows=rows.filter(function(r){ return S.pg==='top'?r.pick.top:r.pick.g===S.pg; });
+    if(S.pg&&S.pg!=='hid') rows=rows.filter(function(r){ return S.pg==='top'?r.pick.top:r.pick.g===S.pg; });
     if(q) rows=rows.filter(function(r){ var p=r.pick; return [p.t,p.o,p.q,p.s].join(' ').toLowerCase().indexOf(q)>=0; });
   }else if(S.tab==='관심'||S.tab==='검토'){
     if(S.mthd) rows=rows.filter(mthdMatch);
@@ -592,7 +594,7 @@ function paint(){
   });
   var sum=rows.reduce(function(a,r){ return a+(Number(r.amt)||0); },0);
   hstatEl.innerHTML='<b>'+rows.length+'</b>건'+(sum?' · 합계 <b>'+Math.round(sum/1e8).toLocaleString('ko-KR')+'</b>억원':'')
-    +(S.pg?' · 유형 <b>'+esc(S.pg==='top'?'우선 검토':S.pg)+'</b>':'')+(S.track?' · 분야 <b>'+esc(S.track)+'</b>':'')+(S.kw?' · 키워드 <b>'+esc(S.kw)+'</b>':'');
+    +(S.pg?' · 유형 <b>'+esc(S.pg==='top'?'우선 검토':S.pg==='hid'?'숨긴 공고':S.pg)+'</b>':'')+(S.track?' · 분야 <b>'+esc(S.track)+'</b>':'')+(S.kw?' · 키워드 <b>'+esc(S.kw)+'</b>':'');
   renderRows(rows);
 }
 
@@ -621,7 +623,7 @@ function appendChunk(){
     var rv=!!S.reviews[r.id];
     var acts='<span class="acts">'
       +'<span class="abtn rv'+(rv?' on':'')+'" data-act="'+(rv?'reviewdel':'review')+'" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'" data-kind="'+esc(pk?r.kind:S.tab)+'" data-org="'+esc(r.org)+'" data-when="'+esc(r.when)+'" data-amt="'+(r.amt||0)+'" data-url="'+esc(r.url)+'">🔎 검토'+(rv?'✓':'')+'</span>'
-      +'<span class="abtn" data-act="hide" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'">− 숨기기</span>'
+      +(S.pg==='hid'&&S.tab==='선별'?'':'<span class="abtn" data-act="hide" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'">− 숨기기</span>')
       +'</span>';
     html+='<div class="row">'
       +'<div class="star'+(on?' on':'')+'" data-act="toggle" data-id="'+esc(r.id)+'">'+(on?'★':'☆')+'</div>'
