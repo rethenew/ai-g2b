@@ -24,7 +24,7 @@
 
 <header class="top"><div class="wrap"><div class="topin">
   <div class="logo">RE<span class="c">,</span> THE NEW</div>
-  <span class="sub">나라장터 INDEX</span>
+  <nav class="srcnav" id="srcNav" aria-label="공고 출처"><a href="#g2b" class="on">나라장터</a></nav>
   <span class="asof" id="asof"></span>
   <button class="topbtn" id="filterBtn" title="키워드 · 제외어">☰</button>
 </div></div></header>
@@ -37,9 +37,19 @@
   .asof{margin-left:auto;font-size:12px;color:var(--g40);white-space:nowrap}
   .topbtn{padding:8px 13px;border:1px solid var(--g20);border-radius:10px;background:#fff;color:var(--g80);font-weight:800;font-size:16px;cursor:pointer;line-height:1}
   .topbtn:hover{border-color:var(--blue);color:var(--blue)}
-  @media(max-width:620px){.topin{height:56px}.sub{display:none}.logo{font-size:17px}}
+  .srcnav{display:flex;gap:4px;margin-left:8px;overflow-x:auto;scrollbar-width:none}
+  .srcnav::-webkit-scrollbar{display:none}
+  .srcnav a{flex-shrink:0;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:800;color:var(--g60);text-decoration:none;line-height:1.2;white-space:nowrap}
+  .srcnav a:hover{color:var(--blue);background:var(--mint-05)}
+  .srcnav a.on{color:#fff;background:var(--grad)}
+  [hidden]{display:none!important}
+  /* 좁은 화면: 로고 줄은 스크롤로 올라가고 탭 줄만 남는다 */
+  @media(max-width:760px){.top{top:-52px}.topin{height:auto;flex-wrap:wrap;gap:0 11px}.logo{font-size:17px;line-height:52px}
+    .srcnav{order:9;width:100%;margin:0;padding-bottom:8px}.srcnav a{padding:8px 14px;font-size:13.5px}}
 </style>
 
+<!-- 나라장터 탭: 아래 화면 전체 -->
+<div id="viewG2b">
 <section class="hero"><div class="wrap">
   <h1>지속가능·정책 분야<br><em>공공입찰 통합 모니터링</em></h1>
   <p>진행 중인 입찰 공고를 성과·평가 · ESG·탄소 · 협의체 · 정책연구 · 홍보 · 행사 등 수행 분야별로 분류해 제공합니다. 급식·경비·시설관리 등 비관련 공고는 자동 제외됩니다.</p>
@@ -81,7 +91,7 @@
   .dpill .dn{font-size:12.5px;font-weight:800;color:var(--g40);font-variant-numeric:tabular-nums}
   .dpill.on .dn{color:rgba(255,255,255,.85)}
   @media(max-width:700px){.sw:after{content:'';position:absolute;top:0;right:0;bottom:0;width:36px;pointer-events:none;background:linear-gradient(90deg,rgba(255,255,255,0),var(--paper) 70%)}
-    .axlab{width:46px;font-size:11px;letter-spacing:-.03em}.axrow{gap:7px}.dpill{padding:5px 9px;font-size:12px;border-radius:7px}}
+    .dstrip{top:40px}.axlab{width:46px;font-size:11px;letter-spacing:-.03em}.axrow{gap:7px}.dpill{padding:5px 9px;font-size:12px;border-radius:7px}}
 </style>
 
 <section class="ov" id="ov"></section>
@@ -183,6 +193,11 @@
   }
 </style>
 
+</div>
+
+<!-- R&D · 기업마당 등 목록형 탭: lists.js가 그린다 -->
+<div id="viewList" hidden></div>
+
 <!-- 드로어: 키워드 필터 · 제외어 · 학습 -->
 <div id="drawer" class="drawer">
   <div class="drawer-hd"><span>키워드 · 제외어</span><span id="drawerClose" class="dclose">✕</span></div>
@@ -235,6 +250,10 @@
 </style>
 
 <script src="picks.js?v=20261227"></script>
+<!-- 목록형 탭. 탭을 늘리려면 데이터 파일을 만들어 lists.js 앞에 한 줄 추가한다 (형식은 lists.js 머리말) -->
+<script src="rnd.js?v=20261227"></script>
+<script src="biz.js?v=20261227"></script>
+<script src="lists.js?v=20261227"></script>
 <script>
 // ★★★ Apps Script 웹앱 URL (/exec) ★★★
 var API = 'https://script.google.com/macros/s/AKfycbydPWnaxqJigOE3Y_DptoFvJe5vTvDm06bx8F_9qK6ppvEf2tvI70JH2z1ou7g-IdQd/exec';
