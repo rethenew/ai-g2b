@@ -7,13 +7,16 @@
 <meta name="claude:search" content="나라장터(G2B) 공공입찰 공고 모니터링 INDEX. 살아있는 입찰 공고를 성과·평가, ESG·탄소, 협의체, 전략·정책연구, 홍보·콘텐츠, 행사·박람회 등 수행 트랙으로 분류하고, 비핵심(급식·경비·시설유지 등) 노이즈는 숨긴다. 리더뉴 INDEX 스타일의 다크 상단바·민트 액센트·알약 필터·표 형태 브리핑. 별표(관심)·검토·숨기기로 관리.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <style>
-  :root{--mint:#2F6BED;--mint-d:#1E52C9;--mint-l:#5B8DF5;--mint-05:#F0F5FF;--mint-10:#E1ECFE;--mint-20:#C9DBFC;
-        --blue:#2F6BED;--grad:linear-gradient(90deg,#3B6FE0,#1FB8A6);
-        --ink:#1A2233;--paper:#fff;--bg:#F6F8FC;--g05:#F2F5FA;--g10:#EBEEF3;--g20:#D7DCE5;--g40:#9AA3B2;--g60:#6B7280;--g80:#3A4252;--line:#E9EDF3}
+  /* 색과 모양은 리더뉴 지속가능 INDEX(rethenew.com/susindex)의 --rtn-* 값을 따른다 */
+  :root{--mint:#2F64B0;--mint-d:#2F64B0;--mint-l:#6697D6;--mint-05:#F0F5FB;--mint-10:#E6EEF8;--mint-20:#C9DAF0;
+        --blue:#2F64B0;--grad:linear-gradient(110deg,#2F64B0 0%,#3683B8 55%,#2B8C84 100%);--gradtext:linear-gradient(100deg,#2F64B0,#3683B8 45%,#2B8C84 80%);
+        --shadow:0 10px 30px rgba(50,100,160,.10);--glass:rgba(255,255,255,.72);
+        --ink:#18264A;--paper:#fff;--bg:#EEF3F8;--g05:#F3F6FB;--g10:#E6ECF5;--g20:#D3DDEE;--g40:#8A96B0;--g60:#566583;--g80:#33415F;--line:#DCE6F6}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:'Freesentation','Pretendard',-apple-system,BlinkMacSystemFont,'Noto Sans KR','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:15px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body{font-family:'Freesentation','Nanum Gothic','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:15px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(700px 420px at 8% -6%,rgba(102,151,214,.28),transparent 70%),radial-gradient(640px 420px at 96% 4%,rgba(110,173,207,.22),transparent 70%),radial-gradient(600px 400px at 50% 100%,rgba(136,212,196,.18),transparent 70%)}
   .wrap{max-width:1200px;margin:0 auto;padding:0 14px}
   button{font-family:inherit}
   a{color:inherit}
@@ -39,9 +42,9 @@
   .topbtn:hover{border-color:var(--blue);color:var(--blue)}
   .srcnav{display:flex;gap:4px;margin-left:8px;overflow-x:auto;scrollbar-width:none}
   .srcnav::-webkit-scrollbar{display:none}
-  .srcnav a{flex-shrink:0;padding:8px 16px;border-radius:999px;font-size:14px;font-weight:800;color:var(--g60);text-decoration:none;line-height:1.2;white-space:nowrap}
+  .srcnav a{flex-shrink:0;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:700;color:var(--g60);text-decoration:none;line-height:1.2;white-space:nowrap}
   .srcnav a:hover{color:var(--blue);background:var(--mint-05)}
-  .srcnav a.on{color:#fff;background:var(--grad)}
+  .srcnav a.on{color:#fff;background:var(--grad);box-shadow:0 4px 12px rgba(50,100,160,.12)}
   [hidden]{display:none!important}
   /* 좁은 화면: 로고 줄은 스크롤로 올라가고 탭 줄만 남는다 */
   @media(max-width:760px){.top{top:-52px}.topin{height:auto;flex-wrap:wrap;gap:0 11px}.logo{font-size:17px;line-height:52px}
@@ -57,14 +60,14 @@
 </div></section>
 <style>
   .hero{background:transparent;padding:28px 0 18px}
-  .hero h1{font-size:28px;font-weight:900;letter-spacing:-.02em;line-height:1.3;color:var(--ink)}
-  .hero h1 em{font-style:normal;color:var(--blue)}
+  .hero h1{font-size:33px;font-weight:700;letter-spacing:-.02em;line-height:1.3;color:var(--ink)}
+  .hero h1 em{font-style:normal;background:var(--gradtext);-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero p{font-size:13.5px;color:var(--g60);margin:13px 0 18px;line-height:1.7;max-width:48em}
-  .hsearch{display:flex;align-items:center;gap:10px;max-width:620px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:7px 7px 7px 16px;box-shadow:0 8px 28px rgba(30,60,120,.09)}
+  .hsearch{display:flex;align-items:center;gap:10px;max-width:620px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:8px 8px 8px 18px;box-shadow:var(--shadow)}
   .hic{color:var(--blue);font-size:17px}
   .hsearch input{flex:1;min-width:0;border:0;outline:none;font:inherit;font-size:15px;background:transparent;color:var(--ink);padding:9px 0}
-  .hgo{flex-shrink:0;border:0;border-radius:12px;background:var(--grad);color:#fff;font-weight:800;font-size:14px;padding:11px 22px;cursor:pointer}
-  @media(max-width:700px){.hero h1{font-size:21px}.hgo{padding:11px 16px}.hero{padding:18px 0 14px}.hero p{display:none}.hsearch{margin-top:2px}}
+  .hgo{flex-shrink:0;border:0;border-radius:12px;background:var(--grad);color:#fff;font-weight:700;font-size:14px;padding:11px 22px;cursor:pointer}
+  @media(max-width:700px){.hero h1{font-size:23px}.hgo{padding:11px 16px}.hero{padding:18px 0 14px}.hero p{display:none}.hsearch{margin-top:2px}}
 </style>
 
 <div class="dstrip"><div class="wrap">
@@ -75,7 +78,7 @@
   <div class="axrow" id="mthdRow"><div class="axlab">계약</div><div class="sw"><div class="dstripin" id="mthdStrip"></div></div></div>
 </div></div>
 <style>
-  .dstrip{border-bottom:1px solid var(--line);padding:12px 0;background:var(--bg)}
+  .dstrip{border-bottom:1px solid var(--line);padding:12px 0;background:rgba(238,243,248,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
   .axrow{display:flex;align-items:center;gap:12px;min-width:0}
   .axrow+.axrow{margin-top:8px;padding-top:8px;border-top:1px dashed var(--g20)}
   .axlab{flex-shrink:0;width:60px;font-size:13px;font-weight:900;color:var(--g80)}
@@ -85,12 +88,12 @@
   .dstripin.drag{cursor:grabbing}
   .dpill{flex-shrink:0;display:flex;align-items:baseline;gap:7px;padding:8px 15px;border:1px solid var(--g20);border-radius:999px;cursor:pointer;background:#fff;white-space:nowrap;line-height:1.2}
   .dpill:hover{border-color:var(--mint)}
-  .dpill.on{background:var(--mint);border-color:var(--mint);color:var(--paper)}
+  .dpill.on{background:var(--mint-10);border-color:var(--mint-l);color:var(--blue);box-shadow:none}
   .dpill .dl{font-size:13.5px;font-weight:700;color:var(--g80)}
-  .dpill.on .dl{color:#fff}
+  .dpill.on .dl{color:var(--blue)}
   .dpill .dn{font-size:12.5px;font-weight:800;color:var(--g40);font-variant-numeric:tabular-nums}
-  .dpill.on .dn{color:rgba(255,255,255,.85)}
-  @media(max-width:700px){.sw:after{content:'';position:absolute;top:0;right:0;bottom:0;width:36px;pointer-events:none;background:linear-gradient(90deg,rgba(246,248,252,0),var(--bg) 70%)}
+  .dpill.on .dn{color:var(--blue)}
+  @media(max-width:700px){.sw:after{content:'';position:absolute;top:0;right:0;bottom:0;width:36px;pointer-events:none;background:linear-gradient(90deg,rgba(238,243,248,0),var(--bg) 70%)}
     .axlab{width:46px;font-size:11px;letter-spacing:-.03em}.axrow{gap:7px}.dpill{padding:5px 9px;font-size:12px;border-radius:7px}}
 </style>
 
@@ -102,12 +105,12 @@
   .ovcard.collapsed .ovbars{display:none}
   .ovcard.collapsed{padding-bottom:14px}
   .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
-  .kpi{border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:#fff;box-shadow:0 2px 10px rgba(30,60,120,.04)}
-  .kpi .k{font-size:11px;font-weight:800;color:var(--g60);letter-spacing:.03em}
-  .kpi .v{font-size:21px;font-weight:900;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.15}
+  .kpi{border:1px solid rgba(255,255,255,.92);border-radius:16px;padding:13px 16px;background:var(--glass);box-shadow:var(--shadow)}
+  .kpi .k{font-size:12px;font-weight:700;color:var(--g60);letter-spacing:.03em}
+  .kpi .v{font-size:23px;font-weight:700;letter-spacing:-.03em;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.15}
   .kpi .v small{font-size:13px;font-weight:700;color:var(--g40);margin-left:2px}
-  .kpi.acc{border-color:var(--mint-20);background:var(--mint-05)}.kpi.acc .v{color:var(--blue)}
-  .ovcard{border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:6px;background:#fff;box-shadow:0 2px 12px rgba(30,60,120,.05)}
+  .kpi.acc{border-color:var(--mint-l);background:#fff}.kpi.acc .v{color:var(--blue)}
+  .ovcard{border:1px solid rgba(255,255,255,.92);border-radius:20px;padding:18px 20px;margin-bottom:6px;background:var(--glass);box-shadow:var(--shadow)}
   .ovh{font-size:12px;font-weight:900;letter-spacing:.06em;color:var(--g60);text-transform:uppercase;margin-bottom:12px}
   .brow{display:grid;grid-template-columns:116px 1fr 92px;align-items:center;gap:12px;padding:5px 0;cursor:pointer;border-radius:6px}
   .brow:hover{background:var(--mint-05)}.brow.on .blab{color:var(--mint-d)}
@@ -139,7 +142,7 @@
   .listhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   .hstat{font-size:12.5px;color:var(--g60)}.hstat b{color:var(--ink);font-weight:800}
   .sort select{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--g20);border-radius:8px;background:var(--paper);cursor:pointer}
-  .tbl{width:100%;background:#fff;border:1px solid var(--line);border-radius:18px;padding:4px 18px;box-shadow:0 2px 12px rgba(30,60,120,.05)}
+  .tbl{width:100%;background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 18px;box-shadow:var(--shadow)}
   .th{display:grid;grid-template-columns:30px 1fr 150px 128px 118px 72px;align-items:end;gap:12px;
       padding:14px 4px 11px;border-bottom:1.5px solid var(--line)}
   .th>div{font-size:11px;font-weight:800;color:var(--g60);letter-spacing:.06em;text-transform:uppercase}
@@ -256,10 +259,10 @@
 <script src="picks.js?v=20261227c"></script>
 <script src="g2bmeta.js?v=20261227"></script>
 <!-- 목록형 탭. 탭을 늘리려면 데이터 파일을 만들어 lists.js 앞에 한 줄 추가한다 (형식은 lists.js 머리말) -->
-<script src="rnd.js?v=20261227c"></script>
-<script src="biz.js?v=20261227c"></script>
+<script src="rnd.js?v=20261228a"></script>
+<script src="biz.js?v=20261228a"></script>
 <script src="ext.js?v=20261227b"></script>
-<script src="lists.js?v=20261227c"></script>
+<script src="lists.js?v=20261228a"></script>
 <script>
 // ★★★ Apps Script 웹앱 URL (/exec) ★★★
 var API = 'https://script.google.com/macros/s/AKfycbydPWnaxqJigOE3Y_DptoFvJe5vTvDm06bx8F_9qK6ppvEf2tvI70JH2z1ou7g-IdQd/exec';
