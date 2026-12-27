@@ -61,7 +61,7 @@
   <div class="axrow"><div class="axlab">구분</div><div class="sw"><div class="dstripin" id="tabStrip"></div></div></div>
   <div class="axrow" id="trackRow"><div class="axlab">분야</div><div class="sw"><div class="dstripin" id="trackStrip"></div></div></div>
   <div class="axrow" id="dateRow"><div class="axlab">개시일</div><div class="sw"><div class="dstripin" id="dateStrip"></div></div></div>
-  <div class="axrow"><div class="axlab">계약</div><div class="sw"><div class="dstripin" id="mthdStrip"></div></div></div>
+  <div class="axrow" id="mthdRow"><div class="axlab">계약</div><div class="sw"><div class="dstripin" id="mthdStrip"></div></div></div>
 </div></div>
 <style>
   .dstrip{border-bottom:1px solid var(--line);padding:12px 0;background:var(--bg);position:sticky;top:58px;z-index:40}
@@ -158,6 +158,16 @@
   .more{display:block;width:100%;margin-top:16px;padding:14px;border:1px solid var(--g20);border-radius:14px;background:#fff;
         font:inherit;font-weight:800;font-size:13.5px;color:var(--g80);cursor:pointer}
   .more:hover{border-color:var(--mint);color:var(--mint-d)}
+  /* 선별 탭 */
+  .pnote{word-break:keep-all;font-size:12px;color:var(--g60);margin:-4px 0 4px;line-height:1.6}
+  .nm .trk.top{color:#fff;background:var(--grad)}
+  .psum{display:block;font-size:13px;color:var(--g80);margin-top:6px;line-height:1.6;word-break:keep-all;max-width:44em}
+  .pq{display:block;font-size:12px;color:var(--g60);margin-top:5px;line-height:1.5;word-break:keep-all}
+  .pq b{color:var(--mint-d);font-weight:800;margin-right:7px}
+  .pd{margin-top:7px}
+  .pd summary{display:inline-block;font-size:12px;font-weight:800;color:var(--mint-d);cursor:pointer;padding:3px 0}
+  .pd dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:6px;padding:12px 14px;background:var(--g05);border-radius:12px;font-size:12.5px;line-height:1.6;max-width:52em}
+  .pd dt{font-weight:800;color:var(--g80);white-space:nowrap}.pd dd{color:var(--g80);word-break:keep-all}
   .empty{padding:56px;text-align:center;color:var(--g40);font-size:13.5px;line-height:1.9}
   #busy{padding:56px;text-align:center;color:var(--g60);font-size:13.5px}
   @media(max-width:860px){
@@ -167,6 +177,7 @@
     .nm{grid-column:2;grid-row:1}
     .c-org{grid-column:2}.c-when{grid-column:2}.c-amt{grid-column:2;text-align:left;font-size:14px}.c-mthd{grid-column:2;text-align:left}
     .c-when::before{content:'마감 ';color:var(--g40);font-weight:600}
+    .c-mthd.pj::before{content:'공동수급 '}
     .c-amt::before{content:'';}
     .c-org::before{content:'';}
   }
@@ -223,12 +234,13 @@
   .dresult .note{font-size:11px;color:var(--g40);width:100%;line-height:1.6}
 </style>
 
+<script src="picks.js?v=20261227"></script>
 <script>
 // ★★★ Apps Script 웹앱 URL (/exec) ★★★
 var API = 'https://script.google.com/macros/s/AKfycbydPWnaxqJigOE3Y_DptoFvJe5vTvDm06bx8F_9qK6ppvEf2tvI70JH2z1ou7g-IdQd/exec';
 
-var S = { data:{}, stars:{}, hides:{}, reviews:{}, tab:'일반공고', kw:'', date:'', mthd:'', track:'' };
-var ORDER = ['일반공고','사전규격','발주계획','관심','검토'];
+var S = { data:{}, stars:{}, hides:{}, reviews:{}, tab:'일반공고', kw:'', date:'', mthd:'', track:'', pg:'' };
+var ORDER = ['선별','일반공고','사전규격','발주계획','관심','검토'];
 var MAINTABS = {'일반공고':1,'사전규격':1,'발주계획':1};
 
 // ── 노이즈 필터 (표시용) — 급식·경비·시설유지보수 등 비핵심 유형 숨김 ──
@@ -280,6 +292,29 @@ var TRACKS = [
 ];
 function trackOf(t){ t=String(t||''); for(var i=0;i<TRACKS.length;i++){ if(TRACKS[i][1].test(t)) return TRACKS[i][0]; } return '기타'; }
 
+// ── 선별 공고 (picks.js) — 첨부파일 확인 후 정리한 목록 ──
+var PICK_GROUPS=['연구·평가·조사','행사·협의체','교육·기업지원','영상·홍보','9999 업종','사전규격'];
+var PICKMAP={};
+(typeof PICKS==='undefined'?[]:PICKS).forEach(function(p){
+  var no=p.id.slice(0,13), pre=p.id.indexOf('R26BD')===0;
+  PICKMAP[p.id]={id:p.id,title:p.t,org:p.o,mthd:'',amt:p.amt*10000,reg:'',hits:'',pick:p,kind:pre?'사전규격':'일반공고',
+    when:p.due?p.due.slice(5,7)+'/'+p.due.slice(8,10)+' '+p.due.slice(11):'',
+    url:pre?'https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo='+no.slice(0,13)+'&fileType=BFDTL&fileSeq=1'
+           :'https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo='+no+'&bidPbancOrd=000'};
+});
+// 마감 전이고 숨기지 않은 선별 공고 (마감은 한국시간)
+function pickRows(){
+  var now=new Date();
+  return Object.keys(PICKMAP).map(function(k){ return PICKMAP[k]; }).filter(function(r){
+    return !S.hides[r.id] && !(r.pick.due && new Date(r.pick.due+':00+09:00')<now);
+  });
+}
+// 수집 데이터의 일시는 개찰일시라서, 공고문에서 마감을 확인한 건은 그 값으로 바꾼다
+function fixWhen(data){
+  (data['일반공고']||[]).forEach(function(r){ var p=PICKMAP[r.id]; if(p&&p.when) r.when=p.when; });
+  return data;
+}
+
 var rowsEl, tabStripEl, trackStripEl, dateStripEl, mthdStripEl, qEl, sortEl, asofEl, hstatEl, kwbarEl, moreEl, drawer, overlay;
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
@@ -300,7 +335,7 @@ function mergeStars(srv){ S.stars=srv; }
 function load(){
   jsonp({action:'load'}, function(r){
     if(!r||r.err){ rowsEl.innerHTML='<div class="empty" style="color:#C0392B">오류: '+esc((r&&r.err)||'응답없음')+'</div>'; return; }
-    S.data=stripNoise(r.data||{}); S.stars=r.stars||{}; S.hides=r.hides||{}; S.reviews=r.reviews||{};
+    S.data=fixWhen(stripNoise(r.data||{})); S.stars=r.stars||{}; S.hides=r.hides||{}; S.reviews=r.reviews||{};
     asofEl.textContent=(r.last?'수집 '+r.last:'');
     renderAll();
   });
@@ -308,8 +343,24 @@ function load(){
 function renderAll(){ tabs(); tracks(); dates(); mthds(); kwbar(); summary(); paint(); }
 
 function tile(k,v,acc){ return '<div class="kpi'+(acc?' acc':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
+function pickSummary(el){
+  var rows=pickRows(), now=new Date(), wk=0, top=0, pre=0, sum=0;
+  rows.forEach(function(r){
+    sum+=r.amt; if(r.pick.top) top++; if(!r.pick.due) pre++;
+    else if((new Date(r.pick.due+':00+09:00')-now)/864e5<=7) wk++;
+  });
+  el.style.display='';
+  el.innerHTML='<div class="wrap"><div class="kpis">'
+    +tile('선별 공고',rows.length+'<small>건</small>',true)
+    +tile('우선 검토',top+'<small>건</small>')
+    +tile('7일 내 마감',wk+'<small>건</small>')
+    +tile('사전규격',pre+'<small>건</small>')
+    +tile('합계 금액',Math.round(sum/1e8)+'<small>억</small>')
+    +'</div><p class="pnote">'+esc(PICKS_ASOF)+' 선별 · 마감은 공고문 기준 · 금액은 부가세 포함 · 마감된 공고는 자동으로 빠집니다</p></div>';
+}
 function summary(){
   var el=document.getElementById('ov');
+  if(S.tab==='선별'){ pickSummary(el); return; }
   if(!MAINTABS[S.tab]){ el.style.display='none'; el.innerHTML=''; return; }
   el.style.display='';
   var base=baseRows(S.tab); if(S.date) base=base.filter(function(r){ return r.reg===S.date; });
@@ -354,8 +405,8 @@ function summary(){
 }
 
 function allLive(){ var out=[]; ['일반공고','사전규격','발주계획'].forEach(function(k){ (S.data[k]||[]).forEach(function(r){ out.push(r); }); }); return out; }
-function findRaw(id){ var f=null; ['일반공고','사전규격','발주계획'].forEach(function(k){ (S.data[k]||[]).forEach(function(r){ if(r.id===id) f=r; }); }); return f; }
-function findItem(id){ var f=null; ['일반공고','사전규격','발주계획'].forEach(function(k){ (S.data[k]||[]).forEach(function(r){ if(r.id===id) f={kind:k,item:r}; }); }); return f; }
+function findRaw(id){ var f=null; ['일반공고','사전규격','발주계획'].forEach(function(k){ (S.data[k]||[]).forEach(function(r){ if(r.id===id) f=r; }); }); return f||PICKMAP[id]||null; }
+function findItem(id){ var f=null; ['일반공고','사전규격','발주계획'].forEach(function(k){ (S.data[k]||[]).forEach(function(r){ if(r.id===id) f={kind:k,item:r}; }); }); if(!f&&PICKMAP[id]) f={kind:PICKMAP[id].kind,item:PICKMAP[id]}; return f; }
 function starred(){ var out=[]; Object.keys(S.stars).forEach(function(id){ var s=S.stars[id],live=findRaw(id); out.push(live||{id:id,title:s.title||'',org:s.org||'',mthd:'',amt:s.amt||0,when:s.when||'',reg:'',hits:'',url:s.url||''}); }); return out; }
 function reviewRows(){ var out=[]; Object.keys(S.reviews).forEach(function(id){ var s=S.reviews[id],live=findRaw(id); out.push(live||{id:id,title:s.title||'',org:s.org||'',mthd:'',amt:s.amt||0,when:s.when||'',reg:'',hits:'',url:s.url||''}); }); return out; }
 
@@ -381,20 +432,34 @@ function tabs(){
   tabStripEl.innerHTML='';
   ORDER.forEach(function(k){
     var cnt;
-    if(k==='관심') cnt=Object.keys(S.stars).length;
+    if(k==='선별') cnt=pickRows().length;
+    else if(k==='관심') cnt=Object.keys(S.stars).length;
     else if(k==='검토') cnt=Object.keys(S.reviews).length;
     else cnt=baseRows(k).filter(function(r){ return !(S.date&&r.reg!==S.date); }).length;
-    var label=k==='관심'?'★ 관심':k==='검토'?'🔎 검토':k;
+    var label=k==='선별'?'✦ 선별':k==='관심'?'★ 관심':k==='검토'?'🔎 검토':k;
     var d=document.createElement('span');
     d.className='dpill'+(S.tab===k?' on':'');
     d.innerHTML='<span class="dl">'+label+'</span><span class="dn">'+cnt+'</span>';
-    d.onclick=function(){ S.tab=k; S.kw=''; S.track=''; renderAll(); };
+    d.onclick=function(){ S.tab=k; S.kw=''; S.track=''; S.pg=''; renderAll(); };
     tabStripEl.appendChild(d);
   });
 }
 function tracks(){
   trackStripEl.innerHTML='';
   var row=document.getElementById('trackRow');
+  row.querySelector('.axlab').textContent=S.tab==='선별'?'유형':'분야';
+  if(S.tab==='선별'){
+    row.style.display='';
+    var pr=pickRows(), pick=function(v){ return function(){ S.pg=(S.pg===v?'':v); tracks(); paint(); }; };
+    mkpill(trackStripEl,'전체',pr.length,S.pg==='',pick(''));
+    var tn=pr.filter(function(r){ return r.pick.top; }).length;
+    if(tn) mkpill(trackStripEl,'우선 검토',tn,S.pg==='top',pick('top'));
+    PICK_GROUPS.forEach(function(g){
+      var n=pr.filter(function(r){ return r.pick.g===g; }).length;
+      if(n) mkpill(trackStripEl,g,n,S.pg===g,pick(g));
+    });
+    return;
+  }
   if(!MAINTABS[S.tab]){ row.style.display='none'; return; } row.style.display='';
   var base=baseRows(S.tab).filter(function(r){ return !(S.date&&r.reg!==S.date); });
   var cnt={}; base.forEach(function(r){ var t=trackOf(r.title); cnt[t]=(cnt[t]||0)+1; });
@@ -415,6 +480,7 @@ function dates(){
 }
 function mthds(){
   mthdStripEl.innerHTML='';
+  document.getElementById('mthdRow').style.display=S.tab==='선별'?'none':'';
   [['','전체'],['수의','수의계약'],['경쟁','경쟁입찰']].forEach(function(o){
     mkpill(mthdStripEl,o[1],null,S.mthd===o[0],function(){ S.mthd=o[0]; mthds(); paint(); });
   });
@@ -426,7 +492,7 @@ function mkpill(parent,label,n,on,fn){
 }
 function kwbar(){
   kwbarEl.innerHTML='';
-  var rows=(S.tab==='관심')?starred():(S.tab==='검토')?reviewRows():(S.data[S.tab]||[]);
+  var rows=(S.tab==='관심')?starred():(S.tab==='검토')?reviewRows():(S.tab==='선별')?[]:(S.data[S.tab]||[]);
   var freq={}; rows.forEach(function(r){ String(r.hits||'').split('|').forEach(function(k){ k=k.trim(); if(k) freq[k]=(freq[k]||0)+1; }); });
   var keys=Object.keys(freq).sort(function(a,b){ return a.localeCompare(b,'ko'); });
   if(S.kw){ var cl=document.createElement('span'); cl.className='kwclear'; cl.textContent='✕ 필터 해제 ('+S.kw+')'; cl.onclick=function(){ S.kw=''; kwbar(); paint(); }; kwbarEl.appendChild(cl); }
@@ -439,8 +505,12 @@ function paint(){
   var q=(qEl.value||'').trim().toLowerCase(), sort=sortEl.value, rows;
   if(S.tab==='관심') rows=starred();
   else if(S.tab==='검토') rows=reviewRows();
+  else if(S.tab==='선별') rows=pickRows();
   else rows=baseRows(S.tab);
-  if(S.tab==='관심'||S.tab==='검토'){
+  if(S.tab==='선별'){
+    if(S.pg) rows=rows.filter(function(r){ return S.pg==='top'?r.pick.top:r.pick.g===S.pg; });
+    if(q) rows=rows.filter(function(r){ var p=r.pick; return [p.t,p.o,p.q,p.s].join(' ').toLowerCase().indexOf(q)>=0; });
+  }else if(S.tab==='관심'||S.tab==='검토'){
     if(S.mthd) rows=rows.filter(mthdMatch);
     if(q) rows=rows.filter(function(r){ return (r.title+' '+r.org).toLowerCase().indexOf(q)>=0; });
   }else{
@@ -451,6 +521,10 @@ function paint(){
     if(q) rows=rows.filter(function(r){ return (r.title+' '+r.org).toLowerCase().indexOf(q)>=0; });
   }
   rows.sort(function(a,b){
+    if(S.tab==='선별'&&sort==='when'){
+      if(!!a.pick.top!==!!b.pick.top) return a.pick.top?-1:1;
+      return (a.pick.due||'9').localeCompare(b.pick.due||'9');
+    }
     if(S.tab!=='관심'&&S.tab!=='검토'){ var sa=S.stars[a.id]?0:1, sb=S.stars[b.id]?0:1; if(sa!==sb) return sa-sb; }
     if(sort==='amt') return (b.amt||0)-(a.amt||0);
     if(sort==='amtA') return (a.amt||0)-(b.amt||0);
@@ -458,7 +532,7 @@ function paint(){
   });
   var sum=rows.reduce(function(a,r){ return a+(Number(r.amt)||0); },0);
   hstatEl.innerHTML='<b>'+rows.length+'</b>건'+(sum?' · 합계 <b>'+Math.round(sum/1e8)+'</b>억원':'')
-    +(S.track?' · 분야 <b>'+esc(S.track)+'</b>':'')+(S.kw?' · 키워드 <b>'+esc(S.kw)+'</b>':'');
+    +(S.pg?' · 유형 <b>'+esc(S.pg==='top'?'우선 검토':S.pg)+'</b>':'')+(S.track?' · 분야 <b>'+esc(S.track)+'</b>':'')+(S.kw?' · 키워드 <b>'+esc(S.kw)+'</b>':'');
   renderRows(rows);
 }
 
@@ -466,7 +540,7 @@ var PAGE=60, _all=[], _shown=0;
 function renderRows(rows){
   _all=rows; _shown=0;
   if(!rows.length){ rowsEl.innerHTML='<div class="empty">'+(S.tab==='관심'?'관심 공고가 없습니다. ★를 눌러 등록하세요.':S.tab==='검토'?'검토 공고가 없습니다.':'해당 공고가 없습니다.')+'</div>'; moreEl.style.display='none'; return; }
-  rowsEl.innerHTML='<div class="tbl"><div class="th"><div class="ac">★</div><div>사업명 / 공고명</div><div>기관</div><div>마감·발주</div><div class="ar">금액</div><div class="ac">계약</div></div><div id="rbody"></div></div>';
+  rowsEl.innerHTML='<div class="tbl"><div class="th"><div class="ac">★</div><div>사업명 / 공고명</div><div>기관</div><div>마감·발주</div><div class="ar">금액</div><div class="ac">'+(S.tab==='선별'?'공동수급':'계약')+'</div></div><div id="rbody"></div></div>';
   appendChunk();
 }
 function appendChunk(){
@@ -480,25 +554,33 @@ function appendChunk(){
     var soon='',w=String(r.when);
     if(w.length>=5&&w.charAt(2)==='/'){ var mo=parseInt(w.substr(0,2),10),da=parseInt(w.substr(3,2),10);
       if(mo>=1&&da>=1){ var dd=(new Date(now.getFullYear(),mo-1,da)-now)/86400000; if(dd>=0&&dd<=3)soon=' soon'; } }
-    var trk=MAINTABS[S.tab]?'<span class="trk">'+esc(trackOf(r.title))+'</span>':'';
+    var pk=S.tab==='선별'?r.pick:null;
+    if(pk) kw=pickBody(pk);
+    var trk=pk?(pk.top?'<span class="trk top">우선 검토</span>':'')+'<span class="trk">'+esc(pk.g)+'</span>':MAINTABS[S.tab]?(PICKMAP[r.id]?'<span class="trk top">선별</span>':'')+'<span class="trk">'+esc(trackOf(r.title))+'</span>':'';
     var rv=!!S.reviews[r.id];
     var acts='<span class="acts">'
-      +'<span class="abtn rv'+(rv?' on':'')+'" data-act="'+(rv?'reviewdel':'review')+'" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'" data-kind="'+esc(S.tab)+'" data-org="'+esc(r.org)+'" data-when="'+esc(r.when)+'" data-amt="'+(r.amt||0)+'" data-url="'+esc(r.url)+'">🔎 검토'+(rv?'✓':'')+'</span>'
+      +'<span class="abtn rv'+(rv?' on':'')+'" data-act="'+(rv?'reviewdel':'review')+'" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'" data-kind="'+esc(pk?r.kind:S.tab)+'" data-org="'+esc(r.org)+'" data-when="'+esc(r.when)+'" data-amt="'+(r.amt||0)+'" data-url="'+esc(r.url)+'">🔎 검토'+(rv?'✓':'')+'</span>'
       +'<span class="abtn" data-act="hide" data-id="'+esc(r.id)+'" data-title="'+esc(r.title)+'">− 숨기기</span>'
       +'</span>';
     html+='<div class="row">'
       +'<div class="star'+(on?' on':'')+'" data-act="toggle" data-id="'+esc(r.id)+'">'+(on?'★':'☆')+'</div>'
       +'<div class="nm">'+trk+'<span class="tt">'+title+'</span>'+kw+acts+'</div>'
       +'<div class="c-org">'+esc(r.org)+'</div>'
-      +'<div class="c-when'+soon+'">'+esc(r.when||'—')+'</div>'
+      +'<div class="c-when'+soon+'">'+esc(r.when||(pk?'공고 예정':'—'))+'</div>'
       +'<div class="c-amt">'+amt+'</div>'
-      +'<div class="c-mthd">'+esc(r.mthd)+'</div>'
+      +'<div class="c-mthd'+(pk?' pj':'')+'">'+esc(pk?pk.joint:r.mthd)+'</div>'
       +'</div>';
   }
   body.insertAdjacentHTML('beforeend',html);
   _shown=end;
   moreEl.style.display=(_shown<_all.length)?'block':'none';
   if(moreEl.style.display==='block') moreEl.textContent='더 보기 (+'+Math.min(PAGE,_all.length-_shown)+')';
+}
+
+function pickBody(p){
+  var h='<span class="psum">'+esc(p.s)+'</span><span class="pq"><b>자격</b>'+esc(p.q)+'</span>';
+  if(p.d) h+='<details class="pd"><summary>상세 보기</summary><dl>'+p.d.map(function(x){ return '<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'; }).join('')+'</dl></details>';
+  return h;
 }
 
 function openDrawer(){ drawer.classList.add('open'); overlay.classList.add('open'); }
@@ -537,7 +619,7 @@ function init(){
     jsonp({action:'exclude',word:w},function(r){
       exEl.disabled=false; exEl.placeholder='제목에 들어가면 삭제 · Enter';
       if(!r||r.err){ alert('오류: '+((r&&r.err)||'응답없음')); return; }
-      S.data=stripNoise(r.data||{}); S.stars=r.stars||{}; renderAll();
+      S.data=fixWhen(stripNoise(r.data||{})); S.stars=r.stars||{}; renderAll();
     });
   });
   // 숨김 분석
@@ -551,7 +633,7 @@ function init(){
       hr.innerHTML='<span class="note">숨긴 '+r.total+'건에서 자주 나온 단어. 클릭하면 제외어로 등록(즉시 삭제).</span>';
       r.words.forEach(function(o){ var s=document.createElement('span'); s.className='hk'; s.textContent=o.word+' '+o.count;
         s.onclick=function(){ if(!confirm('["'+o.word+'"] 포함 공고를 삭제하고 제외어로 등록합니다. 진행할까요?')) return;
-          s.style.opacity='0.4'; jsonp({action:'exclude',word:o.word},function(rr){ if(rr&&!rr.err){ S.data=stripNoise(rr.data||{}); S.stars=rr.stars||{}; s.remove(); renderAll(); } }); };
+          s.style.opacity='0.4'; jsonp({action:'exclude',word:o.word},function(rr){ if(rr&&!rr.err){ S.data=fixWhen(stripNoise(rr.data||{})); S.stars=rr.stars||{}; s.remove(); renderAll(); } }); };
         hr.appendChild(s); });
     });
   };
@@ -599,6 +681,7 @@ function init(){
   });
 
   if(API.indexOf('PASTE_')===0){ rowsEl.innerHTML='<div class="empty" style="color:#C0392B">API 주소가 설정되지 않았습니다.</div>'; return; }
+  if(pickRows().length){ S.tab='선별'; renderAll(); }
   load();
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
