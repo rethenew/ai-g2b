@@ -1,5 +1,6 @@
 // 상위 탭(나라장터 / R&D / 기업마당 …)과 목록형 탭 화면.
 // 나라장터 탭은 index.html의 기존 화면을 그대로 쓰고, 나머지 탭은 데이터 파일이 SRC에 등록한 목록을 그린다.
+// 바로 가기 주소: #new/1231 = 그날 정리한 공고만, #new/공고번호 = 그 공고 하나를 펼쳐서. 슬랙 #나라장터 글이 이 주소를 쓴다.
 // 공개 사이트이므로 데이터 파일에는 공고에 적힌 사실만 넣는다.
 //
 // 탭 추가: 새 파일(예: etc.js)에서 아래처럼 등록하고, index.html에서 lists.js 앞에 <script>를 한 줄 넣는다.
@@ -83,7 +84,7 @@
   // 검색어를 바꿀 때 입력창이 초기화되지 않도록 목록 부분만 다시 그린다
   function body(src){
     var f=F[src.key], q=f.q.trim().toLowerCase();
-    var all=live(src).filter(function(x){ return !q||[x.t,x.o,x.g,x.s,x.q,x.amt,x.p,x.k].concat((x.d||[]).map(function(p){ return p.join(' '); })).join(' ').toLowerCase().indexOf(q)>=0; });
+    var all=live(src).filter(function(x){ return !q||[x.id,x.t,x.o,x.g,x.s,x.q,x.amt,x.p,x.k].concat((x.d||[]).map(function(p){ return p.join(' '); })).join(' ').toLowerCase().indexOf(q)>=0; });
     var inG=function(x){ return !f.g||x.g===f.g; }, inK=function(x){ return !f.k||x.k===f.k; }, inS=function(x){ return is(x,f.st); };
     var cnt=function(fn){ return all.filter(fn).length; };
     document.getElementById('lStat').innerHTML=STS.map(function(s){
@@ -113,14 +114,19 @@
     body(src);
   }
   function route(){
-    var k=location.hash.slice(1), src=SRC.filter(function(s){ return s.key===k; })[0]||null;
-    if(src===cur&&nav.dataset.ready) return;
+    var h=location.hash.slice(1).split('/'), k=h[0], sub=/^[\w.-]+$/.test(h[1]||'')?h[1]:'', src=SRC.filter(function(s){ return s.key===k; })[0]||null;
+    if(src===cur&&nav.dataset.ready&&!sub) return;
+    if(src&&sub){
+      var day=/^(\d\d)(\d\d)$/.exec(sub), kind=day&&(src.kinds||[]).filter(function(x){ return x===+day[1]+'/'+(+day[2])+' 정리'; })[0];
+      F[src.key]={g:'',k:kind||'',st:'',q:day?'':sub,n:STEP};
+    }
     cur=src; nav.dataset.ready='1';
     nav.innerHTML=[G2B].concat(SRC).map(function(s){ var on=s===(src||G2B); return '<a href="#'+s.key+'"'+(on?' class="on" aria-current="page"':'')+'>'+esc(s.name)+'</a>'; }).join('');
     g2b.hidden=!!src; view.hidden=!src;
     g2bOnly.forEach(function(e){ e.hidden=!!src; });
     document.title=src?src.name+' · 리더뉴 INDEX':g2bTitle;
     if(src) draw(src);
+    var one=sub&&view.querySelectorAll('.lmore'); if(one&&one.length===1) one[0].click();
     window.scrollTo(0,0);
   }
   function pick(e){
